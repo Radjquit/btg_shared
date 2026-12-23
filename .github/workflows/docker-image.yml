@@ -5,6 +5,9 @@
 # call it twice: a call with "push: false" scans while
 # the tests run, and a call with "scan: false" pushes once everything passed.
 #
+# The scan fails on critical and high vulnerabilities that have a fix. The last
+# stage of the Dockerfile must be named "final": it installs the security updates.
+#
 # A called workflow never gets more permissions than the calling job, so that
 # job must grant every permission listed below, even for the jobs it skips.
 name: Docker image
@@ -30,14 +33,6 @@ on:
         type: boolean
       push:
         description: Push the image. When the scan is on too, it must pass first.
-        default: true
-        type: boolean
-      blocking-severities:
-        description: Severities that fail the scan when a fix exists, separated by commas.
-        default: CRITICAL
-        type: string
-      use-cache:
-        description: Reuse the layers of earlier runs for the scanned build. The push always reuses the scanned layers.
         default: true
         type: boolean
       tags:
@@ -86,7 +81,8 @@ jobs:
         with:
           file: ${{ inputs.dockerfile }}
           load: true
-          no-cache: ${{ !inputs.use-cache }}
+          # Always rebuilds this stage: a cached layer would hide the latest security updates.
+          no-cache-filters: final
           tags: scan-${{ matrix.arch }}:${{ github.run_id }}
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
@@ -99,13 +95,13 @@ jobs:
           exit-code: 0
           format: table
 
-      - name: Run Trivy blocking scan (fixable ${{ inputs.blocking-severities }})
+      - name: Run Trivy blocking scan (fixable CRITICAL and HIGH)
         uses: *trivy
         with:
           image-ref: scan-${{ matrix.arch }}:${{ github.run_id }}
           exit-code: 1
           ignore-unfixed: true
-          severity: ${{ inputs.blocking-severities }}
+          severity: CRITICAL,HIGH
           format: sarif
           limit-severities-for-sarif: true
           output: trivy-${{ matrix.arch }}.sarif
