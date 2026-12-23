@@ -1,37 +1,46 @@
-# Job: tells whether a push changed the dockerfile. Called by the
-# pipeline of btg_infra.
+# Job: tells what a push or a pull request changed. Called by the pipeline of
+# btg_infra.
 name: Detect changes
 
 on:
   workflow_call:
     outputs:
       dockerfile:
-        description: "'true' when the push changed the dockerfile, 'false' otherwise."
+        description: "'true' when the dockerfile changed, 'false' otherwise."
         value: ${{ jobs.detect.outputs.dockerfile }}
+      only-versions:
+        description: "'true' when only versions.env changed (SHA bump), 'false' otherwise."
+        value: ${{ jobs.detect.outputs.only-versions }}
 
 permissions: {}
 
 jobs:
   detect:
-    name: Detect a dockerfile change
+    name: Detect changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       dockerfile: ${{ steps.changes.outputs.dockerfile }}
+      only-versions: ${{ steps.changes.outputs.only-versions }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # the commit before the push is needed for the comparison
+          fetch-depth: 0 # the commit to compare with is needed
 
-      - name: Compare with the commit before the push
+      - name: List the changed files
         id: changes
         env:
-          BEFORE: ${{ github.event.before }}
+          # On a pull request, the checked out commit is its merge into the base branch,
+          # and the first parent of that commit is the base branch.
+          BEFORE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: |
-          if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qx dockerfile; then
-            echo "dockerfile=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "dockerfile=false" >> "$GITHUB_OUTPUT"
-          fi
+          files=$(git diff --name-only "$BEFORE" HEAD)
+          echo "$files"
+          dockerfile=false
+          only_versions=false
+          if grep -qx dockerfile <<< "$files"; then dockerfile=true; fi
+          if [ "$files" = versions.env ]; then only_versions=true; fi
+          echo "dockerfile=$dockerfile" >> "$GITHUB_OUTPUT"
+          echo "only-versions=$only_versions" >> "$GITHUB_OUTPUT"
