@@ -1,0 +1,116 @@
+# Reusable workflow: sets one variable of btg_infra's versions.env (BACK_SHA,
+# FRONT_SHA or INFRA_SHA) to a new SHA through a PR on a fixed branch.
+# Only one PR per bump branch is ever pending: an open one is closed and
+# replaced. It never merges. If the value is already set, it stops without a PR.
+#
+# Called by the pipelines of btg_infra, btg_back and btg_front.
+name: Bump versions.env
+
+on:
+  workflow_call:
+    inputs:
+      variable:
+        description: Variable to set in versions.env (BACK_SHA, FRONT_SHA or INFRA_SHA).
+        required: true
+        type: string
+      sha:
+        description: Full 40-character commit SHA, used as the image tag.
+        required: true
+        type: string
+      branch:
+        description: Fixed bump branch, for example bump/btg_back or bump/nginx.
+        required: true
+        type: string
+    secrets:
+      app-client-id:
+        description: Client ID of the GitHub App installed on btg_infra (contents and pull requests read & write).
+        required: true
+      app-private-key:
+        description: Private key of that GitHub App.
+        required: true
+
+permissions: {}
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: bump-versions-${{ inputs.branch }}
+      cancel-in-progress: false
+    env:
+      VARIABLE: ${{ inputs.variable }}
+      NEW_SHA: ${{ inputs.sha }}
+      BUMP_BRANCH: ${{ inputs.branch }}
+      INFRA_REPO: Radjquit/btg_infra
+    steps:
+      # Short-lived (1 hour) installation token, limited to btg_infra. PRs opened
+      # with it trigger the btg_infra checks, unlike PRs opened with GITHUB_TOKEN.
+      - name: Create a GitHub App token for btg_infra
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+          owner: Radjquit
+          repositories: btg_infra
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Check out btg_infra main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Radjquit/btg_infra
+          ref: main
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Check the inputs
+        run: |
+          [[ "$VARIABLE" =~ ^(BACK|FRONT|INFRA)_SHA$ ]] || { echo "::error::Unknown variable '$VARIABLE'"; exit 1; }
+          [[ "$NEW_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::'$NEW_SHA' is not a full commit SHA"; exit 1; }
+          [[ "$BUMP_BRANCH" =~ ^bump/[a-z0-9_-]+$ ]] || { echo "::error::Unexpected bump branch '$BUMP_BRANCH'"; exit 1; }
+          grep -q "^${VARIABLE}=" versions.env || { echo "::error::${VARIABLE} not found in versions.env"; exit 1; }
+
+      - name: Update the variable in versions.env on the bump branch
+        id: update
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          # Commit as the GitHub App's bot user.
+          bot_id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          # Only main is fetched, so no local bump branch exists yet; -C would reset one anyway.
+          # The remote bump branch, if any, is overwritten by the force-push below.
+          git switch -C "$BUMP_BRANCH"
+          sed -i "s/^${VARIABLE}=.*/${VARIABLE}=${NEW_SHA}/" versions.env
+          if git diff --quiet -- versions.env; then
+            echo "${VARIABLE} is already ${NEW_SHA} on main, nothing to bump."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "Bump ${VARIABLE} to ${NEW_SHA}" -- versions.env
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Close before pushing, so an open PR is never updated in place, then open a fresh one.
+      - name: Close any open bump PR from the bump branch
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          for pr in $(gh pr list --repo "$INFRA_REPO" --head "$BUMP_BRANCH" --state open --json number --jq '.[].number'); do
+            gh pr close "$pr" --repo "$INFRA_REPO" --comment "Superseded by ${VARIABLE}=${NEW_SHA}."
+          done
+
+      - name: Force-push the bump branch
+        if: steps.update.outputs.changed == 'true'
+        run: git push --force origin "$BUMP_BRANCH"
+
+      - name: Open a new bump PR
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh pr create --repo "$INFRA_REPO" --base main --head "$BUMP_BRANCH" \
+            --title "Bump ${VARIABLE} to ${NEW_SHA::7}" \
+            --body "Sets \`${VARIABLE}\` in \`versions.env\` to \`${NEW_SHA}\` (requested by ${GITHUB_REPOSITORY}, run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Merging it does not deploy: run the Deploy workflow when you want to release."

@@ -1,0 +1,21 @@
+# Installs Node, in the version set in the Dockerfile, and the dependencies.
+# Used by the node-test, node-lint and node-sonar workflows. The repository must be checked out first.
+name: Set up Node
+description: Installs Node in the version set in the Dockerfile, and the dependencies.
+
+runs:
+  using: composite
+  steps:
+    - name: Read toolchain version from Dockerfile
+      id: toolchain
+      uses: Radjquit/btg_shared/ci/read-dockerfile-arg@main
+
+    - name: Set up Node ${{ steps.toolchain.outputs.value }}
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ steps.toolchain.outputs.value }}
+        cache: npm
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci --ignore-scripts

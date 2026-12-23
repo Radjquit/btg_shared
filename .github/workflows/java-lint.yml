@@ -1,0 +1,24 @@
+# Job: code formatting. Called by the pipeline of btg_back.
+name: Java - Lint
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout git repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: Radjquit/btg_shared/ci/setup-java@main
+
+      - name: Check formatting
+        run: mvn -B spotless:check

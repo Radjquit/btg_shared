@@ -1,0 +1,9 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # By default, only .github/workflows is checked.
+    directories:
+      - /
+      - /ci/*
+    schedule:
+      interval: weekly

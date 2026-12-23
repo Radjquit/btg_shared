@@ -1,0 +1,35 @@
+# Job: SonarQube Cloud analysis, fails if the quality gate fails.
+# Called by the pipeline of btg_back.
+name: Java - SonarQube Cloud analysis
+
+on:
+  workflow_call:
+    secrets:
+      SONAR_TOKEN:
+        description: SonarQube Cloud token.
+
+permissions: {}
+
+jobs:
+  sonar:
+    name: Analyze
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout git repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Sonar needs full history for new-code detection and blame
+
+      - name: Set up Java
+        uses: Radjquit/btg_shared/ci/setup-java@main
+
+      - name: Build and analyze
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.qualitygate.wait=true

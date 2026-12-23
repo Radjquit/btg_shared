@@ -1,0 +1,18 @@
+# Installs Java, in the version set in the Dockerfile, with the Maven cache.
+# Used by the java-test, java-lint and java-sonar workflows. The repository must be checked out first.
+name: Set up Java
+description: Installs Java in the version set in the Dockerfile.
+
+runs:
+  using: composite
+  steps:
+    - name: Read toolchain version from Dockerfile
+      id: toolchain
+      uses: Radjquit/btg_shared/ci/read-dockerfile-arg@main
+
+    - name: Set up JDK ${{ steps.toolchain.outputs.value }}
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: ${{ steps.toolchain.outputs.value }}
+        cache: maven

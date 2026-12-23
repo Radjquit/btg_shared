@@ -1,0 +1,207 @@
+# Reusable workflow: builds an image and scans it for vulnerabilities, then
+# pushes it to ghcr.io. On a pull request, the pushed tags are posted as a comment.
+#
+# Called by the pipelines of btg_infra, btg_back and btg_front. The last two
+# call it twice: a call with "push: false" scans while
+# the tests run, and a call with "scan: false" pushes once everything passed.
+#
+# A called workflow never gets more permissions than the calling job, so that
+# job must grant every permission listed below, even for the jobs it skips.
+name: Docker image
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Full image name without a tag, for example ghcr.io/radjquit/btg/btg_back.
+        required: true
+        type: string
+      dockerfile:
+        description: Path of the Dockerfile.
+        default: Dockerfile
+        type: string
+      architectures:
+        description: JSON list of the architectures to build (amd64, arm64).
+        default: '["amd64", "arm64"]'
+        type: string
+      scan:
+        description: Build and scan the image.
+        default: true
+        type: boolean
+      push:
+        description: Push the image. When the scan is on too, it must pass first.
+        default: true
+        type: boolean
+      blocking-severities:
+        description: Severities that fail the scan when a fix exists, separated by commas.
+        default: CRITICAL
+        type: string
+      tags:
+        description: Tags to push, in the format of docker/metadata-action.
+        default: |
+          type=sha
+          type=sha,format=long,prefix=,enable={{is_default_branch}}
+          type=raw,value=latest,enable={{is_default_branch}}
+          type=raw,value=build-${{ github.run_number }},enable={{is_default_branch}}
+          type=ref,event=pr
+          type=ref,event=branch
+          type=semver,pattern={{version}}
+        type: string
+
+permissions: {}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Build + scan each architecture in parallel on a native runner
+  #    (amd64 on x64, arm64 on arm). Nothing is pushed here.
+  #    Cache scopes (amd64 / arm64) are written here and read by the push job.
+  # ---------------------------------------------------------------------------
+  scan:
+    name: Build & scan (${{ matrix.arch }})
+    if: inputs.scan
+    # arm64 builds on a native runner, without QEMU emulation.
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      security-events: write
+      actions: read # only needed by upload-sarif on private repos
+    strategy:
+      fail-fast: false # let every architecture report even if one fails
+      matrix:
+        arch: ${{ fromJSON(inputs.architectures) }}
+
+    steps:
+      - name: Checkout git repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: &setupBuildx docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Docker Build ${{ matrix.arch }} for scanning
+        uses: &buildPush docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          file: ${{ inputs.dockerfile }}
+          load: true
+          tags: scan-${{ matrix.arch }}:${{ github.run_id }}
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+          platforms: linux/${{ matrix.arch }}
+
+      - name: Run Trivy for all CVEs (non-blocking)
+        uses: &trivy aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78
+        with:
+          image-ref: scan-${{ matrix.arch }}:${{ github.run_id }}
+          exit-code: 0
+          format: table
+
+      - name: Run Trivy blocking scan (fixable ${{ inputs.blocking-severities }})
+        uses: *trivy
+        with:
+          image-ref: scan-${{ matrix.arch }}:${{ github.run_id }}
+          exit-code: 1
+          ignore-unfixed: true
+          severity: ${{ inputs.blocking-severities }}
+          format: sarif
+          limit-severities-for-sarif: true
+          output: trivy-${{ matrix.arch }}.sarif
+
+      - name: Upload Trivy results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: ${{ !cancelled() && hashFiles('trivy-*.sarif') != '' }}
+        with:
+          sarif_file: trivy-${{ matrix.arch }}.sarif
+          category: trivy-${{ matrix.arch }}
+
+  # ---------------------------------------------------------------------------
+  # 2. Push the image for all architectures. When this call also scans, it only
+  #    runs if every scan leg passed. All layers should come from the caches
+  #    written by the scan job.
+  # ---------------------------------------------------------------------------
+  push:
+    name: Push image
+    needs: scan
+    if: >-
+      ${{ !cancelled() && inputs.push &&
+          (needs.scan.result == 'success' ||
+           (!inputs.scan && needs.scan.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tags: ${{ steps.docker_meta.outputs.tags }}
+      labels: ${{ steps.docker_meta.outputs.labels }}
+
+    steps:
+      # Fallback only: needed if a cache miss forces an arm64 RUN step to execute
+      - name: Set up QEMU
+        if: contains(fromJSON(inputs.architectures), 'arm64')
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: *setupBuildx
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker meta
+        id: docker_meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ inputs.image }}
+          flavor: |
+            latest=false
+          tags: ${{ inputs.tags }}
+
+      - name: Docker Push
+        uses: *buildPush
+        with:
+          file: ${{ inputs.dockerfile }}
+          push: true
+          tags: ${{ steps.docker_meta.outputs.tags }}
+          labels: ${{ steps.docker_meta.outputs.labels }}
+          cache-from: |
+            type=gha,scope=amd64
+            type=gha,scope=arm64
+          platforms: linux/${{ join(fromJSON(inputs.architectures), ',linux/') }}
+
+  # ---------------------------------------------------------------------------
+  # 3. On pull requests, post the pushed tags as a comment.
+  # ---------------------------------------------------------------------------
+  pr-comment:
+    name: Comment image tags on PR
+    needs: push
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.push.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Find comment for image tags
+        uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
+        id: fc
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-author: 'github-actions[bot]'
+          body-includes: Docker image tag(s) pushed
+
+      - name: Create or update comment for image tags
+        uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+        with:
+          comment-id: ${{ steps.fc.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          body: |
+            Docker image tag(s) pushed:
+            ```text
+            ${{ needs.push.outputs.tags }}
+            ```
+
+            Labels added to images:
+            ```text
+            ${{ needs.push.outputs.labels }}
+            ```
+          edit-mode: replace

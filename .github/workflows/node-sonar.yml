@@ -1,0 +1,41 @@
+# Job: SonarQube Cloud analysis, fails if the quality gate fails.
+# Called by the pipeline of btg_front.
+name: Node - SonarQube Cloud analysis
+
+on:
+  workflow_call:
+    secrets:
+      SONAR_TOKEN:
+        description: SonarQube Cloud token.
+
+permissions: {}
+
+jobs:
+  sonar:
+    name: Analyze
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout git repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Sonar needs full history for new-code detection and blame
+
+      - name: Set up Node and the dependencies
+        uses: Radjquit/btg_shared/ci/setup-node@main
+
+      # Sonar reads the coverage from the lcov report written here.
+      - name: Run unit tests with coverage
+        run: npm test -- --coverage --coverage-reporters=lcovonly
+
+      # Project settings are in sonar-project.properties.
+      - name: Analyze and wait for the quality gate
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.qualitygate.wait=true

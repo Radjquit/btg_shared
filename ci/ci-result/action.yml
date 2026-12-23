@@ -1,0 +1,36 @@
+# Fails unless every job of a pipeline succeeded. The last job of each pipeline,
+# "CI result", runs it, and is the check to require on main: GitHub treats a
+# skipped required check as passed, so the other jobs can't be required directly.
+# Used by the pipelines of btg_infra, btg_back and btg_front.
+name: CI result
+description: Fails unless every needed job succeeded.
+
+inputs:
+  needs:
+    description: Results of the jobs, always toJSON(needs).
+    required: true
+  may-be-skipped:
+    description: Ids of the jobs that are allowed to be skipped, separated by spaces.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Check that every job succeeded
+      shell: bash
+      env:
+        NEEDS: ${{ inputs.needs }}
+        MAY_BE_SKIPPED: ${{ inputs.may-be-skipped }}
+      run: |
+        report=$(jq -rn '
+          (env.MAY_BE_SKIPPED | split(" ")) as $skippable
+          | env.NEEDS | fromjson | to_entries[]
+          | .key as $job | .value.result as $result
+          | ($result == "success" or ($result == "skipped" and any($skippable[]; . == $job))) as $ok
+          | "\(if $ok then "ok" else "FAILED" end) \($job): \($result)"')
+        test -n "$report" || { echo "::error::No job to check"; exit 1; }
+        echo "$report"
+        if grep -q '^FAILED' <<< "$report"; then
+          echo "::error::At least one job did not succeed"
+          exit 1
+        fi
