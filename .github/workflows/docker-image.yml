@@ -36,6 +36,10 @@ on:
         description: Severities that fail the scan when a fix exists, separated by commas.
         default: CRITICAL
         type: string
+      use-cache:
+        description: Reuse the layers of earlier runs for the scanned build. The push always reuses the scanned layers.
+        default: true
+        type: boolean
       tags:
         description: Tags to push, in the format of docker/metadata-action.
         default: |
@@ -82,6 +86,7 @@ jobs:
         with:
           file: ${{ inputs.dockerfile }}
           load: true
+          no-cache: ${{ !inputs.use-cache }}
           tags: scan-${{ matrix.arch }}:${{ github.run_id }}
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
