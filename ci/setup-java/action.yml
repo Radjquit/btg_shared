@@ -8,11 +8,13 @@ runs:
   steps:
     - name: Read toolchain version from Dockerfile
       id: toolchain
-      uses: Radjquit/btg_shared/ci/read-dockerfile-arg@main
+      uses: Radjquit/btg_shared/ci/read-image-version@main
+      with:
+        image: eclipse-temurin
 
-    - name: Set up JDK ${{ steps.toolchain.outputs.value }}
+    - name: Set up JDK ${{ steps.toolchain.outputs.version }}
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: temurin
-        java-version: ${{ steps.toolchain.outputs.value }}
+        java-version: ${{ steps.toolchain.outputs.version }}
         cache: maven
