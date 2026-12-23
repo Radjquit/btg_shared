@@ -1,0 +1,33 @@
+# Reads the version of an image from the FROM line of a Dockerfile, for example
+# the Java or Node version, so that the pipeline and the image use the same one.
+# Used by setup-java and setup-node. The repository must be checked out first.
+name: Read an image version
+description: Reads the version of an image from a Dockerfile.
+
+inputs:
+  dockerfile:
+    description: Path of the Dockerfile.
+    default: Dockerfile
+  image:
+    description: Name of the image, for example node.
+    required: true
+
+outputs:
+  version:
+    description: Version without the variant, for example 26.15.1 for node:26.15.1-alpine.
+    value: ${{ steps.read.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read the version
+      id: read
+      shell: bash
+      env:
+        DOCKERFILE: ${{ inputs.dockerfile }}
+        IMAGE: ${{ inputs.image }}
+      run: |
+        # Java tags write the build number after "_" (25.0.5_8), but setup-java wants "+" (25.0.5+8).
+        version=$(sed -nE "s#^FROM +(--platform=[^ ]+ +)?${IMAGE}:([0-9][0-9._]*).*#\2#p" "$DOCKERFILE" | head -n1 | tr _ +)
+        test -n "$version" || { echo "::error::No version of ${IMAGE} found in ${DOCKERFILE}"; exit 1; }
+        echo "version=$version" >> "$GITHUB_OUTPUT"
