@@ -4,9 +4,6 @@ name: SonarQube Cloud analysis
 
 on:
   workflow_call:
-    secrets:
-      SONAR_TOKEN:
-        description: SonarQube Cloud token.
 
 permissions: {}
 
@@ -16,16 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write # to sign in to SonarQube Cloud without a stored token
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # Sonar needs full history for new-code detection and blame
 
+      # Gives the next step a short-lived SONAR_TOKEN, for this project only.
+      - name: Sign in to SonarQube Cloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+
       - name: Analyze and wait for the quality gate
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           args: >
             -Dsonar.qualitygate.wait=true

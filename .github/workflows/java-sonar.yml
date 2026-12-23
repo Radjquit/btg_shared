@@ -4,9 +4,6 @@ name: Java - SonarQube Cloud analysis
 
 on:
   workflow_call:
-    secrets:
-      SONAR_TOKEN:
-        description: SonarQube Cloud token.
 
 permissions: {}
 
@@ -16,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write # to sign in to SonarQube Cloud without a stored token
       pull-requests: read
 
     steps:
@@ -27,9 +25,11 @@ jobs:
       - name: Set up Java
         uses: Radjquit/btg_shared/ci/setup-java@main
 
+      # Gives the next step a short-lived SONAR_TOKEN, for this project only.
+      - name: Sign in to SonarQube Cloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+
       - name: Build and analyze
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
           mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dsonar.qualitygate.wait=true
