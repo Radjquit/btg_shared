@@ -1,0 +1,55 @@
+# Job: creates the next version of the calling repository, as a Git tag and a
+# GitHub Release. The first version is v1.0.0. Called by release.yml of btg_infra.
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      change:
+        description: Part of the version to increase (major, minor or patch). Ignored for the first version.
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  release:
+    name: Create the release
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write # to create the tag and the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find the next version
+        id: version
+        env:
+          CHANGE: ${{ inputs.change }}
+        run: |
+          latest=$(gh api "repos/$GH_REPO/tags" --paginate --jq '.[].name' | { grep -xE 'v[0-9]+\.[0-9]+\.[0-9]+' || true; } | sort -V | tail -n1)
+          if [ -z "$latest" ]; then
+            next=v1.0.0
+          else
+            if [ "$(gh api "repos/$GH_REPO/commits/$latest" --jq .sha)" = "$GITHUB_SHA" ]; then
+              echo "::error::This commit is already released as $latest"
+              exit 1
+            fi
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            case "$CHANGE" in
+              major) next="v$((major + 1)).0.0" ;;
+              minor) next="v$major.$((minor + 1)).0" ;;
+              patch) next="v$major.$minor.$((patch + 1))" ;;
+              *) echo "::error::Unknown change '$CHANGE'"; exit 1 ;;
+            esac
+          fi
+          echo "${latest:-no version yet} -> $next"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Create the tag and the release
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+        run: gh release create "$NEXT" --target "$GITHUB_SHA" --title "$NEXT" --generate-notes
