@@ -1,0 +1,20 @@
+# Tests the scripts of this repository. It isn't called by the other repositories.
+name: Test
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  test:
+    name: Script tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Test release-board
+        run: node --test ci/release-board/release-board.test.mjs
