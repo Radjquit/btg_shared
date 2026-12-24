@@ -1,0 +1,27 @@
+# Links the tickets of a release to its version, and cleans the board.
+# Used by the release workflow, before and after the release is created.
+name: Release board
+description: Links the tickets of a release to its version, and cleans the board.
+
+inputs:
+  command:
+    description: check (prints what a release would do, changes nothing) or update (applies it).
+    required: true
+  version:
+    description: Version just released, for example v1.1.0. Only for update.
+    default: ''
+  board-token:
+    description: Personal access token that can change the board, the milestones and the tickets.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Run ${{ inputs.command }}
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        VERSION: ${{ inputs.version }}
+        BOARD_TOKEN: ${{ inputs.board-token }}
+        GH_TOKEN: ${{ github.token }}
+      run: node "$GITHUB_ACTION_PATH/release-board.mjs" "$COMMAND" "$VERSION"

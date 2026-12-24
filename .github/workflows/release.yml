@@ -1,5 +1,11 @@
-# Job: creates the next version of the calling repository, as a Git tag and a
-# GitHub Release. The first version is v1.0.0. Called by release.yml of btg_infra.
+# Creates the next version of btg_infra, as a Git tag and a GitHub Release, links
+# the released tickets to it and cleans the board. The first version is v1.0.0.
+# Called by release.yml of btg_infra.
+#
+#   check-board -> release -> update-board
+#
+# If check-board fails, nothing is released. If update-board fails, the release
+# stays: "Re-run failed jobs" finishes the work.
 name: Release
 
 on:
@@ -9,18 +15,38 @@ on:
         description: Part of the version to increase (major, minor or patch). Ignored for the first version.
         required: true
         type: string
+    secrets:
+      board-token:
+        description: Personal access token that can change the board, the milestones and the tickets.
+        required: true
 
 permissions: {}
 
+# One release at a time, from the check to the update of the board.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  check-board:
+    name: Check the board
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Print what the release will do
+        uses: Radjquit/btg_shared/ci/release-board@main
+        with:
+          command: check
+          board-token: ${{ secrets.board-token }}
+
   release:
     name: Create the release
+    needs: check-board
     runs-on: ubuntu-latest
-    concurrency:
-      group: release
-      cancel-in-progress: false
     permissions:
       contents: write # to create the tag and the release
+    outputs:
+      version: ${{ steps.version.outputs.next }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -53,3 +79,17 @@ jobs:
         env:
           NEXT: ${{ steps.version.outputs.next }}
         run: gh release create "$NEXT" --target "$GITHUB_SHA" --title "$NEXT" --generate-notes
+
+  update-board:
+    name: Update the board
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to add the tickets to the release
+    steps:
+      - name: Link the tickets and clean the board
+        uses: Radjquit/btg_shared/ci/release-board@main
+        with:
+          command: update
+          version: ${{ needs.release.outputs.version }}
+          board-token: ${{ secrets.board-token }}
