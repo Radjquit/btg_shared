@@ -354,7 +354,7 @@ export function createGitHub(tokens) {
   const api = apiClient(tokens.boardToken);
   const releaseApi = apiClient(tokens.releaseToken);
   const findRelease = (version) =>
-    releaseApi.rest('GET', `/repos/${owner}/${infraRepo}/releases/tags/${version}`);
+    releaseApi.rest('GET', apiPath`/repos/${owner}/${infraRepo}/releases/tags/${version}`);
 
   return {
     async readBoard() {
@@ -382,36 +382,36 @@ export function createGitHub(tokens) {
     },
 
     async readVersionsFile(commit) {
-      const path = `/repos/${owner}/${infraRepo}/contents/versions.env?ref=${commit}`;
+      const path = apiPath`/repos/${owner}/${infraRepo}/contents/versions.env?ref=${commit}`;
       const { content } = await api.rest('GET', path);
       return Buffer.from(content, 'base64').toString('utf8');
     },
 
     async latestVersion() {
-      const tags = await releaseApi.list(`/repos/${owner}/${infraRepo}/tags`);
+      const tags = await releaseApi.list(apiPath`/repos/${owner}/${infraRepo}/tags`);
       const versions = tags.map((tag) => tag.name).filter((name) => /^v\d+\.\d+\.\d+$/.test(name));
       if (!versions.length) throw new Error(`${infraRepo} has no version`);
       return versions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1);
     },
 
     async contains(repo, commit, target) {
-      const path = `/repos/${owner}/${repo}/compare/${commit}...${target}?per_page=1`;
+      const path = apiPath`/repos/${owner}/${repo}/compare/${commit}...${target}?per_page=1`;
       const { status } = await api.rest('GET', path);
       return status === 'ahead' || status === 'identical';
     },
 
     async linkTickets(repo, version, numbers) {
-      const path = `/repos/${owner}/${repo}/milestones`;
+      const path = apiPath`/repos/${owner}/${repo}/milestones`;
       const milestones = await api.list(`${path}?state=all`);
       const milestone =
         milestones.find(({ title }) => title === version) ??
         (await api.rest('POST', path, { title: version }));
       for (const number of numbers) {
-        await api.rest('PATCH', `/repos/${owner}/${repo}/issues/${number}`, {
+        await api.rest('PATCH', apiPath`/repos/${owner}/${repo}/issues/${number}`, {
           milestone: milestone.number,
         });
       }
-      await api.rest('PATCH', `${path}/${milestone.number}`, { state: 'closed' });
+      await api.rest('PATCH', `${path}/${encodeURIComponent(milestone.number)}`, { state: 'closed' });
     },
 
     async archiveCard({ projectId }, { itemId }) {
@@ -433,7 +433,7 @@ export function createGitHub(tokens) {
 
     async writeReleaseNotes(version, notes) {
       const { id } = await findRelease(version);
-      await releaseApi.rest('PATCH', `/repos/${owner}/${infraRepo}/releases/${id}`, { body: notes });
+      await releaseApi.rest('PATCH', apiPath`/repos/${owner}/${infraRepo}/releases/${id}`, { body: notes });
     },
   };
 }
@@ -477,6 +477,10 @@ async function checkScopes(api) {
     throw new Error('The board token must be a classic token with the scopes project and public_repo');
   }
 }
+
+/** Builds an API path. The values are encoded, so none of them can lead to another path. */
+const apiPath = (strings, ...values) =>
+  String.raw({ raw: strings }, ...values.map((value) => encodeURIComponent(value)));
 
 /** Calls the GitHub API with one token. Every method fails when GitHub answers with an error. */
 function apiClient(token) {
