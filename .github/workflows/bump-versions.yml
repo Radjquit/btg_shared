@@ -113,4 +113,4 @@ jobs:
         run: |
           gh pr create --repo "$INFRA_REPO" --base main --head "$BUMP_BRANCH" \
             --title "Bump ${VARIABLE} to ${NEW_SHA::7}" \
-            --body "Sets \`${VARIABLE}\` in \`versions.env\` to \`${NEW_SHA}\` (requested by ${GITHUB_REPOSITORY}, run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Merging it does not deploy: run the Deploy workflow when you want to release."
+            --body "Sets \`${VARIABLE}\` in \`versions.env\` to \`${NEW_SHA}\` (requested by ${GITHUB_REPOSITORY}, run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Merging it does not deploy: run the Release workflow and tick its deployment box when you want to put it online."

@@ -15,7 +15,17 @@ on:
         description: Part of the version to increase (major, minor or patch). Ignored for the first version.
         required: true
         type: string
+    outputs:
+      version:
+        description: Version just released, for example v1.1.0.
+        value: ${{ jobs.release.outputs.version }}
     secrets:
+      app-client-id:
+        description: Client ID of the GitHub App allowed to create the v* tags (contents read & write).
+        required: true
+      app-private-key:
+        description: Private key of that GitHub App.
+        required: true
       board-token:
         description: Personal access token that can change the board, the milestones and the tickets.
         required: true
@@ -44,7 +54,7 @@ jobs:
     needs: check-board
     runs-on: ubuntu-latest
     permissions:
-      contents: write # to create the tag and the release
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.next }}
     env:
@@ -75,8 +85,19 @@ jobs:
           echo "${latest:-no version yet} -> $next"
           echo "next=$next" >> "$GITHUB_OUTPUT"
 
+      # The tag ruleset of btg_infra blocks v* tags for everyone except this app.
+      # The default token of a workflow can't be exempted from a ruleset.
+      - name: Create a GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+          permission-contents: write
+
       - name: Create the tag and the release
         env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           NEXT: ${{ steps.version.outputs.next }}
         run: gh release create "$NEXT" --target "$GITHUB_SHA" --title "$NEXT" --generate-notes
 
