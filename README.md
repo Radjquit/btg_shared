@@ -1,6 +1,6 @@
 # btg_shared
 
-What the BeeTeaGether repositories share: their CI jobs, and the rules and skills of Claude.
+What the BTG repositories share: their CI jobs, and the rules and skills of Claude.
 
 - [CI jobs](#ci-jobs)
 - [Claude rules and skills](#claude-rules-and-skills)

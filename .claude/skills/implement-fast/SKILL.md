@@ -1,6 +1,6 @@
 ---
 name: implement-fast
-description: Work on a small BeeTeaGether ticket with one validation (need and specification), then go directly to the pull request. Use only when the developer asks for the fast or light process.
+description: Work on a small BTG ticket with one validation (need and specification), then go directly to the pull request. Use only when the developer asks for the fast or light process.
 ---
 
 # Implement a small ticket

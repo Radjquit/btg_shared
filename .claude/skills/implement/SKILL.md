@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Work on a BeeTeaGether ticket step by step, with the developer validating the specification, interfaces, tests and implementation. The default way to work on a ticket.
+description: Work on a BTG ticket step by step, with the developer validating the specification, interfaces, tests and implementation. The default way to work on a ticket.
 ---
 
 # Implement a ticket step by step

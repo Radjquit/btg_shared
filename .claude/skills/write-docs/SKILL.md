@@ -1,6 +1,6 @@
 ---
 name: write-docs
-description: Rules for writing, moving or reviewing BeeTeaGether documentation (README, docs folder, CLAUDE.md, skills). Use whenever a change adds or outdates documentation.
+description: Rules for writing, moving or reviewing BTG documentation (README, docs folder, CLAUDE.md, skills). Use whenever a change adds or outdates documentation.
 ---
 
 # Write the documentation

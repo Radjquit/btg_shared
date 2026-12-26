@@ -1,6 +1,6 @@
 # Working rules for Claude
 
-These rules apply to the four BeeTeaGether repositories: `btg_back`, `btg_front`, `btg_infra` and `btg_shared`. Each repository adds its own `CLAUDE.md`.
+These rules apply to the four BTG repositories: `btg_back`, `btg_front`, `btg_infra` and `btg_shared`. Each repository adds its own `CLAUDE.md`.
 
 ## Standing rules
 

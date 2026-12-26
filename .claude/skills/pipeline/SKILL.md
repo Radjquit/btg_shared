@@ -1,6 +1,6 @@
 ---
 name: pipeline
-description: Rules for changing BeeTeaGether GitHub Actions workflows, reusable jobs, composite actions, releases or image scans, in any of the four repositories.
+description: Rules for changing BTG GitHub Actions workflows, reusable jobs, composite actions, releases or image scans, in any of the four repositories.
 ---
 
 # Change a pipeline
