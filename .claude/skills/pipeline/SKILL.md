@@ -17,10 +17,10 @@ Read `docs/PIPELINES.md` in `btg_infra` first: it explains what runs, when, and 
 
 - `btg_shared` is called at `@main`. A merged change applies at once to every repository, so keep it compatible with the pipelines that already call it. A new required input or a new permission breaks them.
 - When a job needs a new permission, grant it in the callers first, then use it in `btg_shared`.
-- Set `permissions: {}` at the top of a workflow, and give each job only what it needs.
+- In a new workflow, set `permissions: {}` at the top, and give each job only what it needs.
 - Pin third-party actions to a full commit SHA, with the version as a comment. Dependabot updates them.
 - Never write an untrusted value, such as a branch name or a pull request title, directly in a `run:` script. Pass it through `env:`.
-- The required check on `main` is **CI result**. A new job must be in its `needs`.
+- The required check on `main` is **CI result**. Add a new job to its `needs` if its failure must block the pull request.
 - The last stage of a Dockerfile is named `final`. The pipeline relies on it.
 - The Java and Node versions come from the Dockerfiles. Don't write them in a workflow.
 

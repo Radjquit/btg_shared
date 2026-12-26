@@ -1,11 +1,13 @@
 ---
 name: implement
-description: Work on a BTG ticket step by step, with the developer validating the specification, interfaces, tests and implementation. The default way to work on a ticket.
+description: Work on a BTG ticket step by step, with the developer validating the specification, interfaces, tests and implementation. Use when the developer wants to start or continue a ticket. This is the default process.
 ---
 
 # Implement a ticket step by step
 
 Follow these steps in order. A **STOP** means: end your turn, show the developer what you did, and wait for an explicit "validated" before the next step.
+
+To move a ticket on the board, use the commands in [board.md](board.md).
 
 For a small ticket, you can suggest `implement-fast`. The developer chooses.
 
@@ -29,8 +31,11 @@ For a small ticket, you can suggest `implement-fast`. The developer chooses.
   - Example: `feature/btg_back-12-add-healthcheck`.
 - If the ticket changes several repositories, use the same branch name in each.
 - Move the ticket to **In progress**.
+- Read the skill of each area you are about to change: `front`, `back`, `infra`, `pipeline` or `write-docs`.
 
 ## 4. Write the interfaces: STOP
+
+If the ticket has no application code, go directly to step 6.
 
 - Write only signatures, types, DTOs, routes and contracts. No logic.
 - **STOP.**
@@ -45,11 +50,14 @@ For a small ticket, you can suggest `implement-fast`. The developer chooses.
 
 - Write the implementation until the tests pass. Ask before changing a validated test or interface.
 - Update the documentation that the change makes wrong.
+- Run the format, lint and test commands of the repository.
 - **STOP.**
 
 ## 7. Open the pull request
 
-- Format, commit, then push the branch.
+The validation of step 6 is the OK to commit and push.
+
+- Commit, then push the branch. Start the commit message and the pull request title with the ticket, for example `btg_back-12: Add the health check`.
 - Open a pull request to `main` with `Closes #<ticket number>`. If the ticket is in another repository, write `Closes Radjquit/<repository>#<ticket number>`. With several pull requests, write it in each one: the release uses these links to know which code belongs to the ticket. The first merge closes the ticket, so ask the developer to merge them all before the next release.
 - Move the ticket to **In review**. Don't merge.
 

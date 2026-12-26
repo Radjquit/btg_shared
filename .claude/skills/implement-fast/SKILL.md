@@ -5,7 +5,7 @@ description: Work on a small BTG ticket with one validation (need and specificat
 
 # Implement a small ticket
 
-One stop, then directly up to the pull request. The rules for the branch, the pull request and the cleanup are the ones of the `implement` skill ([steps 3, 7 and 8](../implement/SKILL.md)).
+One stop, then directly up to the pull request. The rules for the branch, the pull request and the cleanup are in steps 3, 7 and 8 of the [`implement` skill](../implement/SKILL.md): read them before step 2. The commands to move a ticket are in [board.md](../implement/board.md).
 
 ## 1. Need and specification: STOP
 
@@ -17,7 +17,7 @@ This validation is also the OK to commit, push and open the pull request.
 
 ## 2. Build it, without stopping
 
-1. Create the branch, and move the ticket to **In progress**.
+1. Create the branch, move the ticket to **In progress**, and read the skill of each area you are about to change.
 2. If the ticket has application code, write the tests from the specification, then the code. Otherwise there are no interfaces or tests to write.
 3. Update the documentation that the change makes wrong.
 4. Run the format, lint and test commands of the repository. Never open a pull request on failing tests without saying so.

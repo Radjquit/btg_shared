@@ -1,6 +1,6 @@
 # Working rules for Claude
 
-These rules apply to the four BTG repositories: `btg_back`, `btg_front`, `btg_infra` and `btg_shared`. Each repository adds its own `CLAUDE.md`.
+These rules apply to the four BTG repositories: `btg_back`, `btg_front`, `btg_infra` and `btg_shared`. `btg_back`, `btg_front` and `btg_infra` add their own `CLAUDE.md`.
 
 ## Standing rules
 
@@ -9,7 +9,7 @@ These rules apply to the four BTG repositories: `btg_back`, `btg_front`, `btg_in
 - Ask instead of guessing. If something is unclear, stop and ask.
 - Never merge a pull request. Merging is the developer's job.
 - Never commit or push without the developer's explicit OK. Choosing `implement-fast` gives that OK for its ticket.
-- Before every commit, run the format command of the repository. It is in its `CLAUDE.md`.
+- Before every commit, run the format command of the repository. It is in its `CLAUDE.md`. `btg_infra` and `btg_shared` have none.
 
 ## Keep it simple
 
@@ -21,7 +21,7 @@ These rules apply to the four BTG repositories: `btg_back`, `btg_front`, `btg_in
 
 - Tickets are on the [board](https://github.com/users/Radjquit/projects/4) and are written in English. Every piece of work starts from one.
 - Use the `gh` CLI for GitHub. It is already logged in: don't ask the developer to log in.
-- If the session can't move a ticket on the board, ask the developer to move it and go on.
+- To move a ticket on the board, use the commands in `btg_shared/.claude/skills/implement/board.md`. If the session can't reach the board, ask the developer to move it and go on.
 
 ## Skills
 

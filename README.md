@@ -24,7 +24,7 @@ Claude reads its instructions from files. The ones shared by the four repositori
 - `CLAUDE.md`: the rules that always apply.
 - `.claude/skills`: one guide per kind of work, read only when it is needed. For example, `implement` describes how to work on a ticket.
 
-Each repository also has its own `CLAUDE.md`. The `front`, `back` and `infra` skills are in the repository they describe.
+The three other repositories also have their own `CLAUDE.md`. The `front`, `back` and `infra` skills are in the repository they describe.
 
 ### Set up your computer
 
@@ -41,9 +41,11 @@ Claude Code only looks for instructions in some folders, and `btg_shared` isn't 
      btg_shared/
    ```
 
-2. In the `btg` folder, create a `CLAUDE.md` with only this line. It loads the shared rules in the four repositories. Claude Code asks you once to approve it.
+2. In the `btg` folder, create a `CLAUDE.md` with only this text. It loads the shared rules in the four repositories. Claude Code asks you once to approve it.
 
    ```markdown
+   The rules are in btg_shared/CLAUDE.md. Read that file if it isn't loaded below.
+
    @btg_shared/CLAUDE.md
    ```
 

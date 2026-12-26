@@ -27,6 +27,7 @@ description: Rules for writing, moving or reviewing BTG documentation (README, d
 - Give the exact command, file or menu. Say how to check that a step worked.
 - Use a table to compare, a numbered list for steps in order, and a Mermaid diagram only for a flow that is hard to explain in words.
 - Describe what exists today. Planned work belongs in a ticket.
+- Don't mention a ticket in a skill or a `CLAUDE.md`: closing a ticket must not make them wrong.
 - Never write a password, a token or a private key.
 
 ## Before finishing
