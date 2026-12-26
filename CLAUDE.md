@@ -10,6 +10,7 @@ These rules apply to the four BTG repositories: `btg_back`, `btg_front`, `btg_in
 - Never merge a pull request. Merging is the developer's job.
 - Never commit or push without the developer's explicit OK. Choosing `implement-fast` gives that OK for its ticket.
 - Before every commit, run the format command of the repository. It is in its `CLAUDE.md`. `btg_infra` and `btg_shared` have none.
+- Don't mention Claude as an author in commit messages or pull request descriptions: no "Co-Authored-By: Claude", "Claude-Session" or "Generated with Claude Code" line, and no link to a Claude session.
 
 ## Keep it simple
 
