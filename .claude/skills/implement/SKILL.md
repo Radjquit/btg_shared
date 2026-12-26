@@ -1,0 +1,54 @@
+---
+name: implement
+description: Work on a BeeTeaGether ticket step by step, with the developer validating the specification, interfaces, tests and implementation. The default way to work on a ticket.
+---
+
+# Implement a ticket step by step
+
+Follow these steps in order. A **STOP** means: end your turn, show the developer what you did, and wait for an explicit "validated" before the next step.
+
+For a small ticket, you can suggest `implement-fast`. The developer chooses.
+
+## 1. Explain the need
+
+- Read the ticket: `gh issue view <number> --repo Radjquit/<repository>`.
+- Explain in plain words who needs what, and why. Ask about anything unclear.
+- Once the developer agrees, replace the description of the ticket with that explanation.
+
+## 2. Write the specification together: STOP
+
+- Agree on the expected behaviour, inputs and outputs, edge cases, errors, and what is out of scope.
+- Add the agreed specification to the ticket description.
+- **STOP.** Once it is validated, move the ticket to **Ready** on the board.
+
+## 3. Create the branch
+
+- From an up-to-date `main`, create `feature/<repository>-<ticket number>-<short summary>`.
+  - `<repository>` is the one that holds the ticket: `btg_back`, `btg_front`, `btg_infra` or `btg_shared`.
+  - `<short summary>` comes from the ticket title, in lowercase words separated by hyphens.
+  - Example: `feature/btg_back-12-add-healthcheck`.
+- If the ticket changes several repositories, use the same branch name in each.
+- Move the ticket to **In progress**.
+
+## 4. Write the interfaces: STOP
+
+- Write only signatures, types, DTOs, routes and contracts. No logic.
+- **STOP.**
+
+## 5. Write the tests: STOP
+
+- Write the tests from the specification, against the validated interfaces.
+- Run them, and show that they fail for the right reason.
+- **STOP.**
+
+## 6. Implement: STOP
+
+- Write the implementation until the tests pass. Ask before changing a validated test or interface.
+- Update the documentation that the change makes wrong.
+- **STOP.**
+
+## 7. Open the pull request
+
+- Format, commit, then push the branch.
+- Open a pull request to `main` with `Closes #<ticket number>`. If the ticket is in another repository, write `Closes Radjquit/<repository>#<ticket number>`. With several pull requests, write it in each one: the release uses these links to know which code belongs to the ticket. The first merge closes the ticket, so ask the developer to merge them all before the next release.
+- Move the ticket to **In review**. Don't merge.
