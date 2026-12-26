@@ -52,3 +52,10 @@ For a small ticket, you can suggest `implement-fast`. The developer chooses.
 - Format, commit, then push the branch.
 - Open a pull request to `main` with `Closes #<ticket number>`. If the ticket is in another repository, write `Closes Radjquit/<repository>#<ticket number>`. With several pull requests, write it in each one: the release uses these links to know which code belongs to the ticket. The first merge closes the ticket, so ask the developer to merge them all before the next release.
 - Move the ticket to **In review**. Don't merge.
+
+## 8. Clean up after the merge
+
+Once the developer has merged every pull request of the ticket, bring the local folders up to date. In each of the four repositories:
+
+- Run `git status` first. If there are uncommitted changes, leave that repository as it is and tell the developer.
+- Otherwise, run `git switch main`, then `git pull --ff-only`.

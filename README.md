@@ -19,22 +19,40 @@ To try a change before merging it, point the `uses:` of a draft pull request in 
 
 ## Claude rules and skills
 
-- `CLAUDE.md`: the rules for the four repositories, and the list of skills.
-- `.claude/skills`: the skills that aren't specific to one repository. The `front`, `back` and `infra` skills are in their own repository.
+Claude reads its instructions from files. The ones shared by the four repositories are here, so that they are versioned and reviewed like code:
 
-To set them up on a Windows machine:
+- `CLAUDE.md`: the rules that always apply.
+- `.claude/skills`: one guide per kind of work, read only when it is needed. For example, `implement` describes how to work on a ticket.
 
-1. Clone the four repositories in the same folder: `btg_shared`, `btg_infra`, `btg_back` as `beeteagether_back` and `btg_front` as `beeteagether_front`.
-2. In that folder, create a `CLAUDE.md` with this single line. Claude Code asks once to approve the import.
+Each repository also has its own `CLAUDE.md`. The `front`, `back` and `infra` skills are in the repository they describe.
+
+### Set up your computer
+
+Claude Code only looks for instructions in some folders, and `btg_shared` isn't one of them when you work in another repository. Do this once, on Windows, to make it find them:
+
+1. Clone the four repositories next to each other, with their GitHub names:
+
+   ```text
+   btg/
+     CLAUDE.md      <- created in step 2
+     btg_back/
+     btg_front/
+     btg_infra/
+     btg_shared/
+   ```
+
+2. In the `btg` folder, create a `CLAUDE.md` with only this line. It loads the shared rules in the four repositories. Claude Code asks you once to approve it.
 
    ```markdown
    @btg_shared/CLAUDE.md
    ```
 
-3. In `btg_shared`, link the skills into your user profile:
+3. In `btg_shared`, run this script. It adds links to the shared skills in your user folder (`.claude\skills`), where Claude Code always looks.
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\link-skills.ps1
    ```
 
-To check it, start Claude Code in one of the repositories: `/implement` must be in the list of commands. After that, `git pull` in `btg_shared` is enough to update the rules and the skills. Run the script again only when a skill is added.
+To check it, start Claude Code in `btg_back` and type `/implement`: the command must exist.
+
+After that, a `git pull` in `btg_shared` updates the rules and the skills. Run the script again only when a new skill is added.

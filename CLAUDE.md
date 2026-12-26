@@ -33,6 +33,6 @@ Read the skill before starting the work it covers. If it isn't loaded by the too
 | `implement-fast` | Working on a small ticket, when the developer asks for it. | `btg_shared/.claude/skills/implement-fast/SKILL.md` |
 | `write-docs` | Writing or moving documentation. | `btg_shared/.claude/skills/write-docs/SKILL.md` |
 | `pipeline` | Changing GitHub Actions, in any repository. | `btg_shared/.claude/skills/pipeline/SKILL.md` |
-| `front` | Changing the front. | `beeteagether_front/.claude/skills/front/SKILL.md` |
-| `back` | Changing the back. | `beeteagether_back/.claude/skills/back/SKILL.md` |
+| `front` | Changing the front. | `btg_front/.claude/skills/front/SKILL.md` |
+| `back` | Changing the back. | `btg_back/.claude/skills/back/SKILL.md` |
 | `infra` | Changing Compose, Nginx or the deployment. | `btg_infra/.claude/skills/infra/SKILL.md` |

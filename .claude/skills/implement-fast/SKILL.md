@@ -5,13 +5,13 @@ description: Work on a small BeeTeaGether ticket with one validation (need and s
 
 # Implement a small ticket
 
-One stop, then directly up to the pull request. The branch, board and pull request rules are the ones of the `implement` skill ([steps 3 and 7](../implement/SKILL.md)).
+One stop, then directly up to the pull request. The rules for the branch, the pull request and the cleanup are the ones of the `implement` skill ([steps 3, 7 and 8](../implement/SKILL.md)).
 
 ## 1. Need and specification: STOP
 
 - Read the ticket. Explain the need in a few sentences, and propose a short specification: expected behaviour, edge cases, what is out of scope.
 - Ask all your questions at once.
-- **STOP** until the developer validates. Then write the need and the specification in the ticket description.
+- **STOP** until the developer validates. Then write the need and the specification in the ticket description, and move the ticket to **Ready** on the board.
 
 This validation is also the OK to commit, push and open the pull request.
 
@@ -23,6 +23,10 @@ This validation is also the OK to commit, push and open the pull request.
 4. Run the format, lint and test commands of the repository. Never open a pull request on failing tests without saying so.
 5. Commit, push, open the pull request, and move the ticket to **In review**. Don't merge.
 6. Tell the developer what changed, what you checked, and any choice you made that wasn't in the specification.
+
+## 3. Clean up after the merge
+
+Once the developer has merged, switch the four repositories to `main` and pull, as in step 8 of `implement`.
 
 ## When to stop anyway
 
