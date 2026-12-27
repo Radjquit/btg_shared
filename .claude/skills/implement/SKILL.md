@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Work on a BTG ticket step by step, with the developer validating the specification, interfaces, tests and implementation. Use when the developer wants to start or continue a ticket. This is the default process.
+description: Work on a BTG ticket step by step, with the developer validating the specification, interfaces, tests, implementation and documentation. Use when the developer wants to start or continue a ticket. This is the default process.
 ---
 
 # Implement a ticket step by step
@@ -53,15 +53,21 @@ If the ticket has no application code, go directly to step 6.
 - Run the format, lint and test commands of the repository.
 - **STOP.**
 
-## 7. Open the pull request
+## 7. Document the feature: STOP
 
-The validation of step 6 is the OK to commit and push.
+- Once the implementation is validated, ask the developer if the feature needs documentation. Say what you would document and where, or why you think it needs none.
+- **STOP** until they answer. If the answer is no, go to step 8.
+- If it is yes, read the `write-docs` skill, write the documentation, and show it. **STOP.**
+
+## 8. Open the pull request
+
+The validation of step 6 is the OK to commit and push, once step 7 is finished.
 
 - Commit, then push the branch. Start the commit message and the pull request title with the ticket, for example `btg_back-12: Add the health check`.
 - Open a pull request to `main` with `Closes #<ticket number>`. If the ticket is in another repository, write `Closes Radjquit/<repository>#<ticket number>`. With several pull requests, write it in each one: the release uses these links to know which code belongs to the ticket. The first merge closes the ticket, so ask the developer to merge them all before the next release.
 - Move the ticket to **In review**. Don't merge.
 
-## 8. Clean up after the merge
+## 9. Clean up after the merge
 
 Once the developer has merged every pull request of the ticket, bring the local folders up to date. In each of the four repositories:
 
