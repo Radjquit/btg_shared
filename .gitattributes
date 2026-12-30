@@ -1,0 +1,2 @@
+# Check text files out with LF on every system. Otherwise Git on Windows can turn them into CRLF.
+* text=auto eol=lf
