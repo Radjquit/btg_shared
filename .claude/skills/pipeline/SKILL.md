@@ -5,7 +5,7 @@ description: Rules for changing BTG GitHub Actions workflows, reusable jobs, com
 
 # Change a pipeline
 
-Read `docs/PIPELINES.md` in `btg_infra` first: it explains what runs, when, and how a commit reaches the VPS. Update it when the behaviour changes.
+Read `docs/cicd/pipelines.md` in `btg_infra` first: it explains what runs, when, and how a commit reaches the VPS. In `btg_shared`, `docs/ci/pipeline-jobs.md` describes each job and `docs/ci/ci-actions.md` each action. Update them when the behaviour changes.
 
 ## Where to make the change
 
@@ -27,5 +27,5 @@ Read `docs/PIPELINES.md` in `btg_infra` first: it explains what runs, when, and 
 ## Check the change
 
 - For `release-board`, run `node --test ci/release-board/release-board.test.mjs`.
-- For a shared job, try it from a draft pull request in another repository that points to your branch. The `btg_shared` README explains how. Put `main` back before merging.
+- For a shared job, try it from a draft pull request in another repository that points to your branch. `docs/ci/overview.md` in `btg_shared` explains how. Put `main` back before merging.
 - Never start Release or Deploy yourself. The developer does it.

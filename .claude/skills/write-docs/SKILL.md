@@ -16,6 +16,16 @@ description: Rules for writing, moving or reviewing BTG documentation (README, d
 | Rules for one kind of work | A skill |
 | Why a line of code is there | A comment next to it |
 
+In each `docs` folder, put the page in the subfolder that fits:
+
+| Repository | Subfolders of `docs` |
+|---|---|
+| `btg_back`, `btg_front` | `installation`: run the application and connect it to the rest. `application`: what it does, and how it works inside. |
+| `btg_infra` | `vps`: the server. `cicd`: pipelines, deployment, GitHub and SonarQube Cloud. `application`: how the applications are reached. |
+| `btg_shared` | `ci`: the CI jobs and actions. |
+
+- The values used in production (variables, folders, users) are explained in `btg_infra`. The other repositories link to it.
+- The `docs` of `btg_shared` don't name or link to the repositories that use it, because others may use it later. Those repositories link to `btg_shared`.
 - Write each fact once, and link to it from the other places.
 - Add a new page to the table of contents of the README.
 - Create a page only when there is something to put in it.
